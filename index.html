@@ -61,6 +61,36 @@ main{max-width:640px;margin:0 auto;padding:4px 12px 40px;display:grid;gap:12px}
 </style>
 <main id="list"></main>
 <style>
+#fin{max-width:640px;margin:0 auto;padding:0 12px 8px}
+#fin button{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:800 22px/1 "Barlow Condensed",Barlow,sans-serif;letter-spacing:.02em;cursor:pointer}
+#fin button.ok{background:var(--ok)}
+#fin p{text-align:center;font-size:13px;color:var(--mute);margin:6px 0 0}
+#cal{max-width:640px;margin:16px auto 8px;padding:0 12px}
+#cal .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+#cal .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#cal h2{font-size:26px;margin:0;text-transform:capitalize}
+#cal .nav{border:1px solid var(--line);background:var(--bg);border-radius:10px;width:44px;height:44px;font-size:20px;cursor:pointer}
+#cal .sum{font-size:14px;color:var(--mute);margin:4px 0 10px}
+#cal .sum b{color:var(--ink)}
+#cal .g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+#cal .w{font-size:12px;color:var(--mute);padding-bottom:2px}
+#cal .d{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;color:var(--mute);border:1px solid transparent;background:none;padding:0;cursor:pointer}
+#cal .d.t{border-color:var(--ink);color:var(--ink)}
+#cal .d.on{background:var(--acc);color:#fff}
+#cal .d.part{border:2px dashed var(--acc);color:var(--ink)}
+#cal .d i{font:800 17px/1 "Barlow Condensed",sans-serif;font-style:normal}
+#cal .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:10px}
+#cal .lg span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-2px;background:var(--acc)}
+#cal .lg span+span::before{background:none;border:2px dashed var(--acc);width:8px;height:8px}
+</style>
+<div id="fin"><button id="finb">Salvar treino do dia</button><p id="finm"></p></div>
+<section id="cal"><div class="box">
+<div class="hd"><button class="nav" id="calp" aria-label="Mês anterior">‹</button><h2 id="calt"></h2><button class="nav" id="caln" aria-label="Próximo mês">›</button></div>
+<div class="sum" id="cals"></div>
+<div class="g" id="calg"></div>
+<div class="lg"><span>Treino salvo</span><span>Anotado, sem salvar</span></div>
+</div></section>
+<style>
 #bk{max-width:640px;margin:0 auto;padding:0 12px 48px}
 #bk summary{cursor:pointer;color:var(--mute);font-size:14px;padding:10px 0;min-height:44px}
 #bk textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px}
@@ -163,7 +193,7 @@ function renderList(){
    ${tip?`<p class="tip">${esc(tip)}</p>`:''}
   </section>`}).join('');
 }
-function render(){renderTabs();renderList()}
+function render(){renderTabs();renderList();renderFin();renderCal()}
 
 function ensure(id){
  if(!cur.sets[id]||!cur.sets[id].length)cur.sets[id]=[{kg:'',r:''},{kg:'',r:''},{kg:'',r:''}];
@@ -194,7 +224,7 @@ $('#list').addEventListener('input',e=>{
  const id=t.closest('.ex').dataset.ex;const sets=ensure(id);
  sets[+t.dataset.i][t.dataset.f]=t.value.replace(',','.').trim();
  t.closest('.ex').classList.toggle('done',sets.some(s=>s.kg!==''&&s.r!==''));
- changed();
+ changed();renderCal();
 });
 $('#list').addEventListener('click',e=>{
  const sec=e.target.closest('.ex');if(!sec)return;const id=sec.dataset.ex;
@@ -215,11 +245,38 @@ function start(fromDb){
  if(!logs[idOf()]||!hasData(logs[idOf()]))st.letter=proxima();
  loadCur();render();
 }
-render0();
 function render0(){cur={date:st.date,letter:st.letter,sets:{}};render()}
 
 logs=lsGet();
 status('Salvo neste aparelho (cache do navegador)');
+
+let calM=null;
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function porDia(){const m={};Object.values(logs).forEach(x=>{if(!x||!x.date)return;const on=!!x.done,p=hasData(x);if(!on&&!p)return;const e=m[x.date]||(m[x.date]={on:false,ls:[]});if(on)e.on=true;if(!e.ls.includes(x.letter))e.ls.push(x.letter)});return m}
+function renderCal(){
+ if(!calM)calM=st.date.slice(0,7);
+ const [y,mo]=calM.split('-').map(Number);const m=porDia();
+ $('#calt').textContent=MESES[mo-1]+' '+y;
+ const first=new Date(y,mo-1,1).getDay(),n=new Date(y,mo,0).getDate(),hj=hoje();
+ let h=['D','S','T','Q','Q','S','S'].map(w=>`<div class="w">${w}</div>`).join('');
+ for(let i=0;i<first;i++)h+='<div></div>';
+ let cnt=0;
+ for(let d=1;d<=n;d++){const ds=calM+'-'+String(d).padStart(2,'0'),e=m[ds];if(e&&e.on)cnt++;
+  h+=`<button class="d${ds===hj?' t':''}${e?(e.on?' on':' part'):''}" data-d="${ds}" aria-label="${d}${e?' treino '+e.ls.join(''):''}">${d}${e?'<i>'+esc(e.ls.join(''))+'</i>':''}</button>`}
+ $('#calg').innerHTML=h;
+ const ini=new Date();ini.setDate(ini.getDate()-6);const iniS=ini.getFullYear()+'-'+String(ini.getMonth()+1).padStart(2,'0')+'-'+String(ini.getDate()).padStart(2,'0');
+ const sem=Object.entries(m).filter(([k,e])=>e.on&&k>=iniS&&k<=hj).length;
+ $('#cals').innerHTML=`<b>${cnt}</b> treino${cnt===1?'':'s'} neste mês · <b>${sem}</b> nos últimos 7 dias`;
+}
+function renderFin(){const b=$('#finb'),ok=!!(cur&&cur.done);b.classList.toggle('ok',ok);b.textContent=ok?'Treino salvo ✓':'Salvar treino do dia';$('#finm').textContent=ok?'Toque de novo se quiser desmarcar.':''}
+$('#finb').addEventListener('click',()=>{
+ if(!cur.done&&!hasData(cur)){$('#finm').textContent='Anote pelo menos uma série antes de salvar.';return}
+ cur.done=!cur.done;changed();clearTimeout(timer);save();calM=st.date.slice(0,7);renderFin();renderCal();renderTabs();
+ if(cur.done)$('#cal').scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('#calp').addEventListener('click',()=>{const[y,m]=calM.split('-').map(Number);const d=new Date(y,m-2,1);calM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderCal()});
+$('#caln').addEventListener('click',()=>{const[y,m]=calM.split('-').map(Number);const d=new Date(y,m,1);calM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderCal()});
+$('#calg').addEventListener('click',e=>{const b=e.target.closest('.d');if(!b)return;if(dirty){clearTimeout(timer);save()}st.date=b.dataset.d;di.value=st.date;const ex=L.find(l=>logs[st.date+'_'+l]&&hasData(logs[st.date+'_'+l]));st.letter=ex||proxima();loadCur();render();window.scrollTo({top:0,behavior:'smooth'})});
 start();
 
 $('#bk').addEventListener('toggle',()=>{if($('#bk').open)$('#bkt').value=JSON.stringify(lsGet())});
