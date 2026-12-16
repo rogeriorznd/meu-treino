@@ -60,6 +60,20 @@ main{max-width:640px;margin:0 auto;padding:4px 12px 40px;display:grid;gap:12px}
 .tip{font-size:13px;color:var(--mute);margin:6px 0 0}
 </style>
 <main id="list"></main>
+<style>
+#bk{max-width:640px;margin:0 auto;padding:0 12px 48px}
+#bk summary{cursor:pointer;color:var(--mute);font-size:14px;padding:10px 0;min-height:44px}
+#bk textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px}
+#bk .bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#bk button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+#bk p{font-size:13px;color:var(--mute);margin:6px 0}
+</style>
+<details id="bk"><summary>Backup dos dados</summary>
+<p>Seus registros ficam só neste navegador. Copie o texto abaixo para guardar ou levar para outro aparelho; para restaurar, cole e toque em Importar.</p>
+<textarea id="bkt" spellcheck="false"></textarea>
+<div class="bt"><button id="bkc">Copiar meus dados</button><button id="bki">Importar</button></div>
+<p id="bkm"></p>
+</details>
 
 <script>
 {
@@ -205,9 +219,12 @@ render0();
 function render0(){cur={date:st.date,letter:st.letter,sets:{}};render()}
 
 logs=lsGet();
-if(!Object.keys(logs).length){logs={'2026-12-15_A':{date:'2026-12-15',letter:'A',sets:{inc:[{kg:'20',r:'8'},{kg:'20',r:'8'},{kg:'20',r:'6'}],reto:[{kg:'15',r:'8'},{kg:'15',r:'8'},{kg:'15',r:'8'}],peck:[{kg:'95',r:'10'},{kg:'95',r:'10'},{kg:'95',r:'10'}],corda:[{kg:'55',r:'12'},{kg:'55',r:'12'},{kg:'55',r:'12'}],frances:[{kg:'40',r:'10'},{kg:'40',r:'10'},{kg:'40',r:'10'}],paral:[{kg:'30',r:'6'},{kg:'30',r:'5'},{kg:'30',r:'4'}]}}};lsSet(logs)}
 status('Salvo neste aparelho (cache do navegador)');
 start();
+
+$('#bk').addEventListener('toggle',()=>{if($('#bk').open)$('#bkt').value=JSON.stringify(lsGet())});
+$('#bkc').addEventListener('click',async()=>{const t=$('#bkt');t.value=JSON.stringify(lsGet());t.select();try{await navigator.clipboard.writeText(t.value);$('#bkm').textContent='Copiado ✓'}catch(e){$('#bkm').textContent='Texto selecionado: copie manualmente.'}});
+$('#bki').addEventListener('click',()=>{try{const o=JSON.parse($('#bkt').value);if(!o||typeof o!=='object'||Array.isArray(o))throw 0;const cur0=lsGet();Object.assign(cur0,o);lsSet(cur0);logs=cur0;st.letter=proxima();loadCur();render();$('#bkm').textContent='Importado ✓ ('+Object.keys(o).length+' treino(s))'}catch(e){$('#bkm').textContent='Texto inválido.'}});
 }
 </script>
 </body>
