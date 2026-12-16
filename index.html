@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meu treino ABCD</title>
+<meta name="description" content="Caderno de treino de academia com divisão ABCD. Mostra os exercícios do dia com séries e repetições alvo e campos para anotar carga e repetições de cada série, além do que foi feito da última vez. Visual escuro e direto, pensado para usar no celular entre as séries, como um diário de treino ou log de musculação.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#121212);--card:light-dark(#ffffff,#1d1d1d);--ink:light-dark(#151515,#f2f2f0);--mute:light-dark(#6b6b66,#a3a39d);--line:light-dark(#e2e1db,#2e2e2e);--acc:#ff4d1f;--ok:light-dark(#1d7a46,#5fd08e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.tab{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800}
+button,input{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#151515;color:#f2f2f0;padding:18px 16px 0}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:36px;line-height:1.05;margin:0;letter-spacing:.01em}
+.sub{color:#bdbdb6;font-size:14px;margin:4px 0 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sub input{background:#262626;border:1px solid #3a3a3a;border-radius:8px;padding:6px 8px;font-size:16px;color:#f2f2f0}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tab{background:#262626;border:0;border-radius:10px 10px 0 0;padding:10px 4px 8px;font-size:26px;line-height:1;cursor:pointer;color:#bdbdb6;min-height:52px;position:relative}
+.tab small{display:block;font:500 11px/1.2 Barlow,sans-serif;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab[aria-selected=true]{background:var(--acc);color:#fff}
+.tab .nx{position:absolute;top:4px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.tab[aria-selected=true] .nx{background:#fff}
+#status{font-size:13px;color:var(--mute);padding:8px 16px;max-width:640px;margin:0 auto}
+</style>
+<header><div class="wrap">
+<h1 id="ttl">Treino A</h1>
+<div class="sub"><label>Data <input type="date" id="date"></label><span id="foco"></span></div>
+<nav id="tabs" role="tablist"></nav>
+</div></header>
+<div id="status">Carregando…</div>
+
+<style>
+main{max-width:640px;margin:0 auto;padding:4px 12px 40px;display:grid;gap:12px}
+.ex{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.ex h2{font-size:24px;line-height:1.1;margin:0}
+.meta{color:var(--mute);font-size:14px;margin:2px 0 8px}
+.meta b{color:var(--acc);font-weight:600}
+.last{font-size:13px;color:var(--mute);margin-bottom:8px}
+.last.none{font-style:italic}
+.row{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 40px;gap:8px;align-items:center;margin-top:6px}
+.row .n{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;color:var(--mute);text-align:center}
+.row label{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 10px;min-height:46px}
+.row input{width:100%;border:0;background:transparent;font-size:20px;font-weight:600;padding:8px 0;outline:none}
+.row label:focus-within{border-color:var(--acc)}
+.row span{font-size:13px;color:var(--mute);white-space:nowrap}
+.x{border:0;background:transparent;color:var(--mute);font-size:22px;height:44px;cursor:pointer;border-radius:8px}
+.add{margin-top:10px;width:100%;min-height:44px;border:1px dashed var(--line);background:transparent;border-radius:10px;color:var(--mute);font-weight:600;cursor:pointer}
+.done .row label{border-color:var(--ok)}
+.tip{font-size:13px;color:var(--mute);margin:6px 0 0}
+</style>
+<main id="list"></main>
+
+<script>
+{
+const W={
+ A:{nome:'Peito + tríceps',ex:[
+  ['inc','Supino inclinado c/ halteres','3 × 8–10','kg cada'],
+  ['reto','Supino reto (barra)','3 × 8–10','kg/lado'],
+  ['peck','Peck deck ou crossover','3 × 10–12','lb'],
+  ['corda','Tríceps na polia (corda)','3 × 10–12','lb'],
+  ['frances','Tríceps francês','3 × 10–12','lb'],
+  ['paral','Paralelas no gravitron','2–3 × 8–12','lb assist.','Corpo reto, desça até ~90°. Menos assistência = mais difícil.']]},
+ B:{nome:'Costas',ex:[
+  ['puxada','Puxada frontal','3 × 8–12','kg'],
+  ['remb','Remada baixa (polia)','3 × 8–10','kg'],
+  ['remu','Remada unilateral c/ halter','3 × 10–12','kg'],
+  ['pullo','Pulldown braço reto','3 × 12','kg'],
+  ['lomb','Hiperextensão lombar','2 × 12–15','kg']]},
+ C:{nome:'Pernas',ex:[
+  ['agach','Agachamento (livre ou Smith)','3 × 8–10','kg/lado'],
+  ['legp','Leg press','3 × 10–12','kg'],
+  ['ext','Cadeira extensora','3 × 12','kg'],
+  ['flex','Mesa flexora','3 × 10–12','kg'],
+  ['pant','Panturrilha em pé','3 × 12–15','kg']]},
+ D:{nome:'Ombro + bíceps + antebraço',ex:[
+  ['desenv','Desenvolvimento c/ halteres','3 × 8–10','kg cada'],
+  ['elev','Elevação lateral','3 × 12–15','kg cada'],
+  ['inv','Crucifixo inverso','3 × 12–15','kg'],
+  ['rosca','Rosca direta','3 × 8–12','kg'],
+  ['mart','Rosca martelo','3 × 10–12','kg cada'],
+  ['punho','Rosca de punho','2 × 15','kg']]}
+};
+const L=['A','B','C','D'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtD=s=>{const[y,m,d]=s.split('-');return d+'/'+m};
+let st={date:hoje(),letter:'A'};
+let logs={};      // id -> data
+let cur=null;     // local copy of current doc
+let ready=false,db=null,mode='?',dirty=false,timer=null,saving=false,again=false;
+const LS='treinoABCD.logs';
+const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}};
+const lsSet=o=>{try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}};
+const idOf=()=>st.date+'_'+st.letter;
+const status=t=>{$('#status').textContent=t};
+
+function proxima(){
+ const ds=Object.values(logs).filter(x=>x&&x.date<st.date||(x&&x.date===st.date&&false)).sort((a,b)=>a.date<b.date?1:-1);
+ const ult=Object.values(logs).filter(x=>x&&x.date&&hasData(x)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)[0];
+ if(!ult)return 'A';
+ if(ult.date===st.date)return ult.letter;
+ return L[(L.indexOf(ult.letter)+1)%4];
+}
+function hasData(x){return x&&x.sets&&Object.values(x.sets).some(a=>a&&a.some(s=>s&&(s.kg!==''&&s.kg!=null||s.r!==''&&s.r!=null)))}
+function anterior(exId){
+ const prev=Object.values(logs).filter(x=>x&&x.letter===st.letter&&x.date<st.date&&x.sets&&x.sets[exId]&&x.sets[exId].some(s=>s.kg!==''||s.r!=='')).sort((a,b)=>a.date<b.date?1:-1)[0];
+ if(!prev)return null;
+ return {date:prev.date,txt:prev.sets[exId].filter(s=>s.kg!==''||s.r!=='').map(s=>(s.kg===''?'–':s.kg)+'×'+(s.r===''?'–':s.r)).join('  ·  ')};
+}
+function loadCur(){
+ const d=logs[idOf()];
+ cur=d?JSON.parse(JSON.stringify(d)):{date:st.date,letter:st.letter,sets:{}};
+ cur.sets=cur.sets||{};
+ dirty=false;
+}
+function renderTabs(){
+ const nx=proxima();
+ $('#tabs').innerHTML=L.map(l=>`<button class="tab" role="tab" aria-selected="${l===st.letter}" data-l="${l}">${l}${l===nx&&l!==st.letter?'<i class="nx" title="Próximo"></i>':''}<small>${esc(W[l].nome)}</small></button>`).join('');
+ $('#ttl').textContent='Treino '+st.letter;
+ $('#foco').textContent=W[st.letter].nome;
+}
+function renderList(){
+ const w=W[st.letter];
+ $('#list').innerHTML=w.ex.map(([id,nome,alvo,un,tip])=>{
+  const sets=(cur.sets[id]&&cur.sets[id].length)?cur.sets[id]:[{kg:'',r:''},{kg:'',r:''},{kg:'',r:''}];
+  const p=anterior(id);
+  const done=sets.some(s=>s.kg!==''&&s.r!=='');
+  return `<section class="ex${done?' done':''}" data-ex="${id}">
+   <h2>${esc(nome)}</h2>
+   <div class="meta">Alvo <b>${esc(alvo)}</b></div>
+   <div class="last${p?'':' none'}">${p?'Última vez ('+fmtD(p.date)+'): '+esc(p.txt):'Sem registro anterior'}</div>
+   ${sets.map((s,i)=>`<div class="row"><div class="n">${i+1}</div>
+    <label><input inputmode="decimal" id="${id}-${i}-kg" data-i="${i}" data-f="kg" value="${esc(s.kg)}" placeholder="0"><span>${esc(un)}</span></label>
+    <label><input inputmode="numeric" id="${id}-${i}-r" data-i="${i}" data-f="r" value="${esc(s.r)}" placeholder="0"><span>reps</span></label>
+    <button class="x" data-del="${i}" aria-label="Remover série ${i+1}">×</button></div>`).join('')}
+   <button class="add">+ série</button>
+   ${tip?`<p class="tip">${esc(tip)}</p>`:''}
+  </section>`}).join('');
+}
+function render(){renderTabs();renderList()}
+
+function ensure(id){
+ if(!cur.sets[id]||!cur.sets[id].length)cur.sets[id]=[{kg:'',r:''},{kg:'',r:''},{kg:'',r:''}];
+ return cur.sets[id];
+}
+function changed(){
+ dirty=true;cur.date=st.date;cur.letter=st.letter;cur.at=Date.now();
+ logs[idOf()]=JSON.parse(JSON.stringify(cur));
+ clearTimeout(timer);timer=setTimeout(save,700);
+ status('Salvando…');
+}
+async function save(){
+ if(!ready)return;
+ if(saving){again=true;return}
+ saving=true;
+ const id=idOf(),data=JSON.parse(JSON.stringify(cur));
+ try{
+  if(db){await db.doc('logs/'+id).set(data);status('Salvo ✓ (na sua conta)')}
+  else{const o=lsGet();o[id]=data;lsSet(o);status('Salvo ✓')}
+  dirty=false;
+ }catch(e){status('Não consegui salvar agora — tente de novo')}
+ saving=false;
+ if(again){again=false;save()}
+}
+
+$('#list').addEventListener('input',e=>{
+ const t=e.target;if(!t.dataset.f)return;
+ const id=t.closest('.ex').dataset.ex;const sets=ensure(id);
+ sets[+t.dataset.i][t.dataset.f]=t.value.replace(',','.').trim();
+ t.closest('.ex').classList.toggle('done',sets.some(s=>s.kg!==''&&s.r!==''));
+ changed();
+});
+$('#list').addEventListener('click',e=>{
+ const sec=e.target.closest('.ex');if(!sec)return;const id=sec.dataset.ex;
+ if(e.target.classList.contains('add')){const s=ensure(id);const l=s[s.length-1]||{kg:''};s.push({kg:l.kg,r:''});changed();renderList();const n=document.getElementById(id+'-'+(s.length-1)+'-r');n&&n.focus()}
+ else if(e.target.dataset.del!=null){const s=ensure(id);s.splice(+e.target.dataset.del,1);changed();renderList()}
+});
+$('#tabs').addEventListener('click',e=>{
+ const b=e.target.closest('.tab');if(!b)return;
+ if(dirty){clearTimeout(timer);save()}
+ st.letter=b.dataset.l;loadCur();render();
+ try{localStorage.setItem('treinoABCD.letter',st.letter)}catch(e){}
+});
+const di=$('#date');di.value=st.date;
+di.addEventListener('change',()=>{if(!di.value)return;if(dirty){clearTimeout(timer);save()}st.date=di.value;st.letter=proxima();loadCur();render()});
+
+function start(fromDb){
+ ready=true;
+ if(!logs[idOf()]||!hasData(logs[idOf()]))st.letter=proxima();
+ loadCur();render();
+}
+render0();
+function render0(){cur={date:st.date,letter:st.letter,sets:{}};render()}
+
+logs=lsGet();
+if(!Object.keys(logs).length){logs={'2026-12-15_A':{date:'2026-12-15',letter:'A',sets:{inc:[{kg:'20',r:'8'},{kg:'20',r:'8'},{kg:'20',r:'6'}],reto:[{kg:'15',r:'8'},{kg:'15',r:'8'},{kg:'15',r:'8'}],peck:[{kg:'95',r:'10'},{kg:'95',r:'10'},{kg:'95',r:'10'}],corda:[{kg:'55',r:'12'},{kg:'55',r:'12'},{kg:'55',r:'12'}],frances:[{kg:'40',r:'10'},{kg:'40',r:'10'},{kg:'40',r:'10'}],paral:[{kg:'30',r:'6'},{kg:'30',r:'5'},{kg:'30',r:'4'}]}}};lsSet(logs)}
+status('Salvo neste aparelho (cache do navegador)');
+start();
+}
+</script>
+</body>
+</html>
